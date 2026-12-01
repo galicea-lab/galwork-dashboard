@@ -2,8 +2,13 @@
 // huba: kolumny listy (metadata-fields), lista spraw z wyszukiwaniem,
 // filtrami metadanych i sortowaniem (H2) oraz karta obiektu (H4).
 import { apiClient } from './client';
-import type { PageProcessInstanceRead, ProcessInstanceFilterParams } from '@/types/processInstances';
-import type { MetadataField, ProcessInstanceRecordRead } from '@/types/sections';
+import { type PageProcessInstanceRead, type ProcessInstanceFilterParams } from '@galicea-lab/wf-ui';
+import type {
+  MetadataField,
+  ProcessInstanceRecordRead,
+  RecordSaveRequest,
+  RecordSaveResult,
+} from '@/types/sections';
 
 /** Maksymalna strona przy eksporcie zestawienia do CSV. */
 export const EXPORT_LIMIT = 1000;
@@ -27,6 +32,18 @@ export const registersApi = {
   async record(instanceId: string): Promise<ProcessInstanceRecordRead> {
     const response = await apiClient.get<ProcessInstanceRecordRead>(
       `/process-instances/${encodeURIComponent(instanceId)}/record`
+    );
+    return response.data;
+  },
+
+  /**
+   * 2026-11-30: zapis karty kartoteki (tryb edycji) - hub wykonuje zadanie kroku
+   * edycji wybraną akcją; zapis bez zmian zwraca `unchanged` i niczego nie zmienia.
+   */
+  async saveRecord(instanceId: string, request: RecordSaveRequest): Promise<RecordSaveResult> {
+    const response = await apiClient.post<RecordSaveResult>(
+      `/process-instances/${encodeURIComponent(instanceId)}/record`,
+      request
     );
     return response.data;
   },

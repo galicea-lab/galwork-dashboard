@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { Modal } from '@/components/common';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { fetchProcessModels } from '@/store/processModels';
+import { fetchProcessModels, type ProcessInstanceStatus } from '@galicea-lab/wf-ui';
 import type {
   InvoiceQueueWidgetConfig,
   KpiMetric,
@@ -16,7 +16,6 @@ import type {
   WidgetSize,
 } from '@/types/dashboardConfig';
 import { DEFAULT_RELATED_APPS_SOURCE } from '@/types/dashboardConfig';
-import type { ProcessInstanceStatus } from '@/types/processInstances';
 import { WIDGET_CATALOG } from './catalog';
 
 const SIZE_OPTIONS: { value: WidgetSize; label: string }[] = [

@@ -1,8 +1,4 @@
 export * from './client';
-export * from './processModels';
-export * from './processInstances';
-export * from './tasks';
-export * from './forms';
 export * from './prints';
 export * from './documents';
 export * from './discussions';
@@ -10,3 +6,4 @@ export * from './comments';
 export * from './notifications';
 export * from './events';
 export * from './permissions';
+export * from '@galicea-lab/wf-ui';

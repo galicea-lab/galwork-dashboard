@@ -1,5 +1,5 @@
 /** Dyskusje o sprawie w komunikatorze (galwork-hub, wf/services/discussions.py). */
-import { UserSummary } from './common';
+import { UserSummary } from '@galicea-lab/wf-ui';
 
 export interface DiscussionRead {
   id: string;

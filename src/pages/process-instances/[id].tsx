@@ -4,13 +4,9 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { Icon } from '@iconify/react';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { processInstancesApi } from '@/api/processInstances';
-import {
-  fetchProcessInstance,
-  cancelProcessInstance,
-  suspendProcessInstance,
-  resumeProcessInstance,
-} from '@/store/processInstances';
+import { processInstancesApi, fetchProcessInstance, cancelProcessInstance, suspendProcessInstance, resumeProcessInstance, ProcessInstanceAction, CommentCreate } from '@galicea-lab/wf-ui';
+import { documentsApi } from '@/api/documents';
+import type { DocumentLinkRole } from '@/types/documents';
 import { fetchComments, createComment } from '@/store/comments';
 import {
   ProcessInstanceDetail,
@@ -21,10 +17,6 @@ import {
   InstanceActionType,
   LoadingSpinner,
 } from '@/components';
-import {
-  ProcessInstanceAction,
-} from '@/types/processInstances';
-import { CommentCreate } from '@/types/comments';
 
 export default function ProcessInstanceDetailPage() {
   const router = useRouter();
@@ -40,6 +32,8 @@ export default function ProcessInstanceDetailPage() {
 
   const [actionModalOpen, setActionModalOpen] = useState(false);
   const [actionType, setActionType] = useState<InstanceActionType>('cancel');
+  // 2026-11-27: odświeżenie listy dokumentów po wgraniu pliku z panelu kroku
+  const [documentsKey, setDocumentsKey] = useState(0);
 
   useEffect(() => {
     if (typeof id === 'string') {
@@ -118,14 +112,35 @@ export default function ProcessInstanceDetailPage() {
             await processInstancesApi.wakeProcessInstance(selectedInstance.id);
             dispatch(fetchProcessInstance(selectedInstance.id));
           }}
+          onUploadInputDocument={async (file, document) => {
+            // 2026-11-27: plik, na który czeka krok - hub od razu wykonuje krok
+            await documentsApi.upload(selectedInstance.id, {
+              file,
+              role: document.document_id ? undefined : ((document.role || 'main') as DocumentLinkRole),
+              documentId: document.document_id ?? undefined,
+            });
+            setDocumentsKey((key) => key + 1);
+            dispatch(fetchProcessInstance(selectedInstance.id));
+          }}
+          onSupplyInput={async (data) => {
+            // 2026-11-27: dane dla kroku czekającego na użytkownika - krok wykonuje się od razu
+            await processInstancesApi.supplyProcessInstanceInput(
+              selectedInstance.id,
+              data,
+              selectedInstance.lock_version
+            );
+            dispatch(fetchProcessInstance(selectedInstance.id));
+          }}
         />
 
         {/*2026-11-17: dokumenty sprawy - wgranie pliku / nowej wersji, historia, sha256.
             Krok czekający na dokument (np. rejestracja w repozytorium regulacji)
             sprawdzany od razu po wgraniu. */}
         <InstanceDocuments
+          key={documentsKey}
           instanceId={selectedInstance.id}
           onUploaded={async () => {
+            // 2026-11-27: krok czekający na dokument (input_request) wykonuje hub sam
             if (selectedInstance.next_wakeup_at) {
               await processInstancesApi.wakeProcessInstance(selectedInstance.id);
             }

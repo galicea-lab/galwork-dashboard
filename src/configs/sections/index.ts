@@ -5,15 +5,29 @@
  * (`getStaticPaths` w src/pages/[section]/**) i menu powstają z tej listy,
  * więc kolejna faza sekcji nie wymaga zmian w komponentach.
  */
-import { processInstancesApi } from '@/api/processInstances';
-import { tasksApi } from '@/api/tasks';
+import { processInstancesApi, tasksApi } from '@galicea-lab/wf-ui';
 import type { NavGroup } from '@/configs/navigation';
 import type { TileConfig } from '@/types/homeTiles';
 import type { RegisterConfig, ReportConfig, SectionConfig } from '@/types/sections';
+import { SECTION_CRM } from './crm';
+import { SECTION_UMOWY } from './umowy';
 import { SECTION_IT } from './it';
 import { SECTION_ZAKUPY } from './zakupy';
+import { SECTION_PROJEKTY } from './projekty';
+import { SECTION_KANCELARIA } from './kancelaria';
+import { SECTION_SPRAWY } from './sprawy';
+import { SECTION_BEZPIECZENSTWO } from './bezpieczenstwo';
 
-export const SECTIONS: SectionConfig[] = [SECTION_IT, SECTION_ZAKUPY];
+export const SECTIONS: SectionConfig[] = [
+  SECTION_IT,
+  SECTION_ZAKUPY,
+  SECTION_PROJEKTY,
+  SECTION_KANCELARIA,
+  SECTION_SPRAWY,
+  SECTION_CRM,
+  SECTION_BEZPIECZENSTWO,
+  SECTION_UMOWY,
+];
 
 /** Segmenty zarezerwowane dla stron sekcji – nie mogą być slugiem rejestru. */
 const RESERVED = new Set(['zadania', 'zestawienia']);

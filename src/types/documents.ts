@@ -3,7 +3,7 @@
  * `GET/POST /process-instances/{id}/documents` (wf/routers/instance_document_router.py,
  * schematy DocumentRead / DocumentDetail / ProcessInstanceDocumentRead).
  */
-import { UserSummary } from './common';
+import { UserSummary } from '@galicea-lab/wf-ui';
 
 export type DocumentLinkRole = 'main' | 'attachment' | 'related';
 

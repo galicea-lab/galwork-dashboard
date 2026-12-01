@@ -50,6 +50,42 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+/* 2026-11-29: odświeżenie tokenu Keycloak i ponowienie żądania po 401.
+ * `AuthProvider` z @galicea-lab/nextjs-keycloak-auth odświeża token w tle,
+ * ale nie zawsze zdąży (uśpiony laptop, karta w tle, unieważniony token).
+ * Wtedy pierwsze żądanie dostaje 401 - zamiast wylogowywać, wołamy
+ * `refreshToken()` z kontekstu autoryzacji i powtarzamy żądanie raz,
+ * z już odświeżonym tokenem. */
+type RefreshHandler = () => Promise<string | null>;
+let refreshHandler: RefreshHandler | null = null;
+
+/** Rejestruje odświeżenie tokenu (woła layout z `useAuth().refreshToken`). */
+export const setRefreshHandler = (handler: RefreshHandler | null) => {
+  refreshHandler = handler;
+};
+
+interface RetriableRequestConfig extends InternalAxiosRequestConfig {
+  _authRetried?: boolean;
+}
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401 && refreshHandler) {
+      const config = error.config as RetriableRequestConfig | undefined;
+      if (config && !config._authRetried) {
+        config._authRetried = true;
+        const token = await refreshHandler();
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+          return apiClient.request(config);
+        }
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export interface ApiErrorMessage {
   message: string;
   statusCode?: number;

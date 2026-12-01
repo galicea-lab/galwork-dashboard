@@ -2,22 +2,22 @@
 # Produkcyjny obraz galwork-dashboard: statyczny eksport Next.js (output:
 # 'export') serwowany przez nginx, który też proxuje /v1/ do galwork-hub.
 #
-# WAŻNE: kontekst builda w docker-compose.yml to katalog nadrzędny
-# (/projekty/galwork), bo package.json zależy od lokalnego tarballa w
-# siblingu: "@galicea-lab/rjsf-widgets": "file:../galwork-react/...".
+# Kontekst builda to katalog nadrzędny (/projekty/galwork), zgodnie z
+# docker-compose.yml. Zależności @galicea-lab/* pochodzą z publicznego
+# rejestru Forgejo (mapowanie scope'a w galwork-dashboard/.yarnrc.yml).
 
-FROM node:20-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /build
 
-COPY galwork-react/packages/rjsf-widgets ./galwork-react/packages/rjsf-widgets
+# AI 2026-11-29: Node 25+ nie zawiera corepacka - instalujemy go z npm; corepack
+# pobiera Yarna w wersji z "packageManager" (z weryfikacją sha512).
+# Rejestr @galicea-lab (publiczny, bez tokenu) jest w galwork-dashboard/.yarnrc.yml.
+RUN npm install -g corepack@0.36.0 && corepack enable
 
 WORKDIR /build/galwork-dashboard
-COPY galwork-dashboard/package.json galwork-dashboard/package-lock.json ./
-
-# Instalacja zależności z npm, z obsługą sekretów (opcjonalnie) dla prywatnych rejestrów:
-#RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=false \
-#    --mount=type=secret,id=npm_token,env=NPM_TOKEN,required=false \
-#    npm ci
+COPY galwork-dashboard/package.json galwork-dashboard/yarn.lock galwork-dashboard/.yarnrc.yml ./
+RUN --mount=type=cache,target=/root/.yarn/berry/cache \
+    yarn install --immutable
 
 COPY galwork-dashboard/ ./
 # Puste NEXT_PUBLIC_API_URL = wywołania względne '/v1/wf',
@@ -37,10 +37,10 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_PUBLIC_APP_VERSION=${NEXT_PUBLIC_APP_VERSION} \
     NEXT_PUBLIC_FOOTER_TEXT=${NEXT_PUBLIC_FOOTER_TEXT}
 
-RUN npm run build
+RUN yarn build
 
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.30-alpine AS runtime
 
 COPY galwork-dashboard/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /build/galwork-dashboard/out /usr/share/nginx/html
@@ -48,4 +48,4 @@ COPY --from=build /build/galwork-dashboard/out /usr/share/nginx/html
 EXPOSE 80
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost/ > /dev/null || exit 1
+  CMD wget -qO- http://127.0.0.1/ > /dev/null || exit 1

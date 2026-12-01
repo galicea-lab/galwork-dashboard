@@ -4,11 +4,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { Icon } from '@iconify/react';
 import { useAppDispatch, useAppSelector } from '@/store';
-import {
-  fetchTask,
-  claimTask,
-  completeTask,
-} from '@/store/tasks';
+import { fetchTask, claimTask, completeTask, TaskClaimRequest, TaskCompleteRequest } from '@galicea-lab/wf-ui';
 import {
   TaskDetail,
   TaskQuickActions,
@@ -17,10 +13,7 @@ import {
   TaskCompleteModal,
   LoadingSpinner,
 } from '@/components';
-import {
-  TaskClaimRequest,
-  TaskCompleteRequest,
-} from '@/types/tasks';
+import { TaskOutcomeNotice, useTaskOutcome } from '@/components/tasks';
 
 export default function TaskDetailPage() {
   const router = useRouter();
@@ -31,6 +24,8 @@ export default function TaskDetailPage() {
 
   const [claimModalOpen, setClaimModalOpen] = useState(false);
   const [completeModalOpen, setCompleteModalOpen] = useState(false);
+  // 2026-11-30: komunikat „co się stało” po [Wykonaj]
+  const { outcome, report, clear } = useTaskOutcome();
 
   useEffect(() => {
     if (typeof id === 'string') {
@@ -65,6 +60,7 @@ export default function TaskDetailPage() {
   const handleConfirmComplete = async (taskId: string, request: TaskCompleteRequest) => {
     await dispatch(completeTask({ id: taskId, request })).unwrap();
     dispatch(fetchTask(taskId));
+    void report(taskId);
   };
 
   return (
@@ -74,6 +70,7 @@ export default function TaskDetailPage() {
       </Head>
 
       <div className="space-y-6">
+        {outcome && <TaskOutcomeNotice outcome={outcome} onClose={clear} />}
         <div>
           <Link
             href="/tasks"

@@ -2,9 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Icon } from '@iconify/react';
 import { NotificationRead } from '@/types/notifications';
-import { Badge } from '@/components/common/Badge';
-import { EmptyState } from '@/components/common/EmptyState';
-import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { Badge, EmptyState, LoadingSpinner } from '@galicea-lab/wf-ui';
 
 interface NotificationListProps {
   notifications: NotificationRead[];

@@ -8,9 +8,9 @@
  * używany przez wszystkie layouty - dzięki temu strona startowa (bez paska
  * bocznego) i podstrony zachowują się identycznie.
  */
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAuth } from '@galicea-lab/nextjs-keycloak-auth';
-import { setAuthToken } from '@/api/client';
+import { setAuthToken, setRefreshHandler } from '@/api/client';
 
 export function useSyncAuthToken(): string | null {
   const auth = useAuth();
@@ -21,6 +21,21 @@ export function useSyncAuthToken(): string | null {
     lastSyncedRef.current = accessToken;
     setAuthToken(accessToken);
   }
+
+  // 2026-11-29: axios po 401 woła `refreshToken()` z kontekstu i ponawia
+  // żądanie. Handler rejestrujemy w efekcie (razem z odświeżeniem tokenu
+  // w kliencie API), a odświeżony token trafia też do `localStorage`.
+  const refreshToken = auth?.refreshToken;
+  useEffect(() => {
+    if (!refreshToken) return;
+    setRefreshHandler(async () => {
+      const token = await refreshToken();
+      const access = token?.access_token ?? null;
+      setAuthToken(access);
+      return access;
+    });
+    return () => setRefreshHandler(null);
+  }, [refreshToken]);
 
   return accessToken;
 }

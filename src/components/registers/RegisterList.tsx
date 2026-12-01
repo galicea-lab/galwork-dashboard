@@ -17,16 +17,10 @@ import { Icon } from '@iconify/react';
 import { extractApiError } from '@/api/client';
 import { EXPORT_LIMIT, registersApi } from '@/api/registers';
 import { LoadingSpinner, Pagination } from '@/components/common';
-import { ProcessInstanceStatusBadge } from '@/components/process-instances/ProcessInstanceStatusBadge';
+import { ProcessInstanceStatusBadge, type PageProcessInstanceRead, type ProcessInstanceFilterParams, type ProcessInstanceRead, type ProcessInstanceStatus } from '@galicea-lab/wf-ui';
 import { recordPath } from '@/configs/sections';
-import type {
-  PageProcessInstanceRead,
-  ProcessInstanceFilterParams,
-  ProcessInstanceRead,
-  ProcessInstanceStatus,
-} from '@/types/processInstances';
 import type { MetadataField, RegisterConfig, ReportConfig, SectionConfig } from '@/types/sections';
-import { downloadText, filterOptions, formatDateTime, formatValue, toCsv } from './format';
+import { CellLink, downloadText, filterOptions, formatDateTime, formatValue, linkTarget, toCsv } from './format';
 
 interface RegisterListProps {
   section: SectionConfig;
@@ -135,6 +129,33 @@ export const RegisterList: React.FC<RegisterListProps> = ({ section, register, r
 
   const cellText = (item: ProcessInstanceRead, field: MetadataField) =>
     formatValue(item.metadata?.[field.key], field);
+
+  // Kolumny-dowiązania (np. „Projekt wdrożenia”) - komórka jest linkiem do
+  // sprawy w dashboardzie albo do adresu zewnętrznego, nie tekstem.
+  const cellLink = (item: ProcessInstanceRead, field: MetadataField): CellLink | null =>
+    register.linkFields?.includes(field.key) ? linkTarget(item.metadata?.[field.key]) : null;
+
+  const linkNode = (link: CellLink) =>
+    link.internal ? (
+      <Link
+        href={link.href}
+        onClick={(event) => event.stopPropagation()}
+        className="font-medium text-blue-600 hover:underline"
+      >
+        {link.label}
+      </Link>
+    ) : (
+      <a
+        href={link.href}
+        target="_blank"
+        rel="noreferrer"
+        onClick={(event) => event.stopPropagation()}
+        className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+      >
+        <span className="inline-block max-w-[16rem] truncate align-bottom">{link.label}</span>
+        <Icon icon="mdi:open-in-new" className="h-3 w-3 shrink-0" />
+      </a>
+    );
 
   const handleExport = async () => {
     setExporting(true);
@@ -249,7 +270,10 @@ export const RegisterList: React.FC<RegisterListProps> = ({ section, register, r
           {register.canCreate !== false && !report && (
             <>
               {' '}
-              <Link href={`/${section.slug}/${register.slug}/nowy`} className="font-semibold text-blue-600 hover:underline">
+              <Link
+                href={register.newHref ?? `/${section.slug}/${register.slug}/nowy`}
+                className="font-semibold text-blue-600 hover:underline"
+              >
                 {register.newLabel ?? 'Nowy wpis'}
               </Link>
             </>
@@ -296,17 +320,22 @@ export const RegisterList: React.FC<RegisterListProps> = ({ section, register, r
                       </Link>
                     </td>
                   )}
-                  {columns.map((field, index) => (
-                    <td key={field.key} className={`px-4 py-2 ${index === 0 ? 'font-medium text-slate-800' : 'text-slate-600'}`}>
-                      {index === 0 ? (
-                        <Link href={recordPath(section, register, item.id)} onClick={(event) => event.stopPropagation()}>
-                          {cellText(item, field) === '—' ? item.title : cellText(item, field)}
-                        </Link>
-                      ) : (
-                        cellText(item, field)
-                      )}
-                    </td>
-                  ))}
+                  {columns.map((field, index) => {
+                    const link = cellLink(item, field);
+                    return (
+                      <td key={field.key} className={`px-4 py-2 ${index === 0 ? 'font-medium text-slate-800' : 'text-slate-600'}`}>
+                        {link ? (
+                          linkNode(link)
+                        ) : index === 0 ? (
+                          <Link href={recordPath(section, register, item.id)} onClick={(event) => event.stopPropagation()}>
+                            {cellText(item, field) === '—' ? item.title : cellText(item, field)}
+                          </Link>
+                        ) : (
+                          cellText(item, field)
+                        )}
+                      </td>
+                    );
+                  })}
                   <td className="px-4 py-2">
                     <ProcessInstanceStatusBadge status={item.status} />
                   </td>

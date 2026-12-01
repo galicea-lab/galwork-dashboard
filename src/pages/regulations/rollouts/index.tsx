@@ -11,12 +11,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import type { NextPage } from 'next';
 import { Icon } from '@iconify/react';
-import { rolloutsApi } from '@/api/rollouts';
-import { processModelsApi } from '@/api/processModels';
+import { rolloutsApi, processModelsApi, USAGE_MODE_LABELS, type ProcessRolloutRead, type UsageMode } from '@galicea-lab/wf-ui';
 import { extractApiError } from '@/api/client';
 import { Badge, BadgeVariant, EmptyState, LoadingSpinner } from '@/components/common';
-import { USAGE_MODE_LABELS } from '@/types/rollouts';
-import type { ProcessRolloutRead, UsageMode } from '@/types/rollouts';
 import SectionLayout from '@/layouts/SectionLayout';
 
 const MODE_VARIANT: Record<UsageMode, BadgeVariant> = {

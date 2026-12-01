@@ -1,95 +1,40 @@
+// Zadania użytkownika w jednej sprawie - karta obiektu rejestru
+// (`RegisterRecord`) pokazuje na niej formularz bieżącego kroku z wyborem
+// ścieżki, żeby nie trzeba było przechodzić do skrzynki `/tasks`.
+// Hub: `GET /tasks/my?process_instance_id=…` (ten sam zbiór zadań co skrzynka).
 import { apiClient } from './client';
-import {
-  HumanTaskRead,
-  PageMyTaskItem,
-  MyTaskFilterParams,
-  MyTaskSummary,
-  TaskClaimRequest,
-  TaskCompleteRequest,
-} from '@/types/tasks';
-import { ProcessInstanceRead } from '@/types/processInstances';
+import type { MyTaskItem } from '@galicea-lab/wf-ui';
 
-// 2026-11-25: jedno podsumowanie skrzynki dla wszystkich kafelków i sekcji
-// strony - równoległe wywołania dzielą to samo żądanie, a wynik żyje krótko
-// (po podjęciu albo wykonaniu zadania jest unieważniany).
-const SUMMARY_TTL_MS = 10_000;
-let summaryCache: { at: number; promise: Promise<MyTaskSummary> } | null = null;
-
-function invalidateSummary(): void {
-  summaryCache = null;
+/** 2026-11-30: skutek wykonania zadania - `GET /tasks/{id}/outcome` (galwork-hub). */
+export interface TaskOutcome {
+  task_id: string;
+  task_name: string;
+  process_instance_id: string;
+  instance_title: string;
+  instance_status: string;
+  decision?: string | null;
+  finished: boolean;
+  waiting_system: boolean;
+  next_steps: { name: string; assigned: string[] }[];
+  started: { title: string; process_model_key: string; instance_id?: string | null }[];
+  failed: { process_model_key: string; error: string }[];
+  /** Gotowe zdanie do komunikatu, np. „Wybrano: „Do realizacji”. Sprawa przeszła do: …”. */
+  summary: string;
 }
 
-/** Parametry listy zadań; tablica kluczy jako powtórzony `process_model_key`. */
-function myTasksParams(params?: MyTaskFilterParams): URLSearchParams {
-  const search = new URLSearchParams();
-  const { process_model_keys: keys, ...rest } = params ?? {};
-  Object.entries(rest).forEach(([name, value]) => {
-    if (value !== undefined && value !== null) search.append(name, String(value));
-  });
-  (keys ?? []).forEach((key) => search.append('process_model_key', key));
-  return search;
-}
-
-export const tasksApi = {
-  /**
-   * 2026-11-13: szybka akcja zadania - uruchamia osobną instancję modelu
-   * `processModelKey` powiązaną z instancją zadania.
-   */
-  async runQuickAction(taskId: string, processModelKey: string): Promise<ProcessInstanceRead> {
-    const response = await apiClient.post<ProcessInstanceRead>(
-      `/tasks/${taskId}/quick-actions/${encodeURIComponent(processModelKey)}`
-    );
+export const instanceTasksApi = {
+  /** Co się stało po wykonaniu zadania: dokąd przeszła sprawa, co uruchomiono. */
+  async outcome(taskId: string): Promise<TaskOutcome> {
+    const response = await apiClient.get<TaskOutcome>(`/tasks/${encodeURIComponent(taskId)}/outcome`);
     return response.data;
   },
 
-  /**
-   * Skrzynka zadań: podjęte przez użytkownika oraz otwarte, do których ma prawo.
-   */
-  async listMyTasks(params?: MyTaskFilterParams): Promise<PageMyTaskItem> {
-    const response = await apiClient.get<PageMyTaskItem>('/tasks/my', {
-      params: myTasksParams(params),
+  async listForInstance(instanceId: string, limit = 20): Promise<MyTaskItem[]> {
+    const response = await apiClient.get<{ items: MyTaskItem[]; total: number }>('/tasks/my', {
+      params: { process_instance_id: instanceId, limit },
     });
-    return response.data;
-  },
-
-  /**
-   * Liczniki skrzynki: wszystkie zadania, po terminie i według obiegów.
-   */
-  summary(): Promise<MyTaskSummary> {
-    const now = Date.now();
-    if (summaryCache && now - summaryCache.at < SUMMARY_TTL_MS) return summaryCache.promise;
-    const promise = apiClient.get<MyTaskSummary>('/tasks/my/summary').then((response) => response.data);
-    summaryCache = { at: now, promise };
-    // błąd nie zostaje w pamięci - następne wywołanie spróbuje ponownie
-    promise.catch(() => {
-      if (summaryCache?.promise === promise) invalidateSummary();
-    });
-    return promise;
-  },
-
-  /**
-   * Pobiera szczegóły zadania po ID.
-   */
-  async getTask(taskId: string): Promise<HumanTaskRead> {
-    const response = await apiClient.get<HumanTaskRead>(`/tasks/${taskId}`);
-    return response.data;
-  },
-
-  /**
-   * Podjęcie zadania przez zalogowanego użytkownika (claim).
-   */
-  async claimTask(taskId: string, request: TaskClaimRequest): Promise<HumanTaskRead> {
-    const response = await apiClient.post<HumanTaskRead>(`/tasks/${taskId}/claim`, request);
-    invalidateSummary();
-    return response.data;
-  },
-
-  /**
-   * Wykonuje i kończy zadanie (complete): waliduje dane, wykonuje krok w silniku.
-   */
-  async completeTask(taskId: string, request: TaskCompleteRequest): Promise<HumanTaskRead> {
-    const response = await apiClient.post<HumanTaskRead>(`/tasks/${taskId}/complete`, request);
-    invalidateSummary();
-    return response.data;
+    return response.data.items;
   },
 };
+
+export default instanceTasksApi;

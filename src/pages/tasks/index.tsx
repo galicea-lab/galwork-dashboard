@@ -1,23 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import { useAppDispatch, useAppSelector } from '@/store';
-import {
-  fetchMyTasks,
-  setTaskFilters,
-  setTaskPagination,
-  claimTask,
-  completeTask,
-} from '@/store/tasks';
+import { fetchMyTasks, setTaskFilters, setTaskPagination, claimTask, completeTask, MyTaskItem, TaskClaimRequest, TaskCompleteRequest } from '@galicea-lab/wf-ui';
 import {
   TaskList,
   TaskClaimModal,
   TaskCompleteModal,
 } from '@/components';
-import {
-  MyTaskItem,
-  TaskClaimRequest,
-  TaskCompleteRequest,
-} from '@/types/tasks';
+import { TaskOutcomeNotice, useTaskOutcome } from '@/components/tasks';
 
 export default function TasksPage() {
   const dispatch = useAppDispatch();
@@ -28,6 +18,8 @@ export default function TasksPage() {
   const [claimModalOpen, setClaimModalOpen] = useState(false);
   const [completeModalOpen, setCompleteModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<MyTaskItem | null>(null);
+  // 2026-11-30: komunikat „co się stało” po [Wykonaj]
+  const { outcome, report, clear } = useTaskOutcome();
 
   useEffect(() => {
     dispatch(fetchMyTasks());
@@ -49,6 +41,7 @@ export default function TasksPage() {
 
   const handleConfirmComplete = async (taskId: string, request: TaskCompleteRequest) => {
     await dispatch(completeTask({ id: taskId, request })).unwrap();
+    void report(taskId);
   };
 
   return (
@@ -64,6 +57,8 @@ export default function TasksPage() {
             Skrzynka zadań użytkownika: zadania podjęte oraz otwarte zadania w toku procesów BPMN
           </p>
         </div>
+
+        {outcome && <TaskOutcomeNotice outcome={outcome} onClose={clear} />}
 
         <TaskList
           tasks={items}

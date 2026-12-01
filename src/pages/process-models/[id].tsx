@@ -5,14 +5,7 @@ import Link from 'next/link';
 import { Icon } from '@iconify/react';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
-import {
-  fetchProcessModel,
-  fetchProcessModelVersions,
-  updateProcessModel,
-  createProcessModelVersion,
-  publishProcessModelVersion,
-} from '@/store/processModels';
-import { startProcessInstance } from '@/store/processInstances';
+import { fetchProcessModel, fetchProcessModelVersions, updateProcessModel, createProcessModelVersion, publishProcessModelVersion, startProcessInstance, ProcessModelUpdate, ProcessModelVersionCreate } from '@galicea-lab/wf-ui';
 import {
   ProcessModelDetail,
   ProcessModelFormModal,
@@ -20,10 +13,6 @@ import {
   StartProcessInstanceModal,
   LoadingSpinner,
 } from '@/components';
-import {
-  ProcessModelUpdate,
-  ProcessModelVersionCreate,
-} from '@/types/processModels';
 
 export default function ProcessModelDetailPage() {
   const router = useRouter();

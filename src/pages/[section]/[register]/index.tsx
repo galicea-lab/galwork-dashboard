@@ -28,7 +28,7 @@ const RegisterPage = ({ section: sectionSlug, register: registerSlug }: SectionP
           </div>
           {register.canCreate !== false && (
             <Link
-              href={`${registerPath(section, register)}/nowy`}
+              href={register.newHref ?? `${registerPath(section, register)}/nowy`}
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
             >
               <Icon icon="mdi:plus" className="h-4 w-4" />

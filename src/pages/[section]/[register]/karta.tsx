@@ -5,10 +5,12 @@ import React from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { LoadingSpinner } from '@/components/common';
+import { EdrShipmentPanel } from '@/components/edr';
 import { RegisterRecord } from '@/components/registers';
 import { registerPaths, sectionProps, type SectionPageProps } from '@/components/registers/staticPaths';
 import { findRegister, findSection } from '@/configs/sections';
 import { sectionLayout } from '@/layouts/RegisterSectionLayout';
+import type { ProcessInstanceRecordRead } from '@/types/sections';
 
 const RegisterRecordPage = ({ section: sectionSlug, register: registerSlug }: SectionPageProps) => {
   const router = useRouter();
@@ -16,6 +18,13 @@ const RegisterRecordPage = ({ section: sectionSlug, register: registerSlug }: Se
   const register = findRegister(section, registerSlug);
   const id = typeof router.query.id === 'string' ? router.query.id : null;
   if (!section || !register) return null;
+
+  // Dodatkowa sekcja karty zależna od rejestru (`register.detail`), np. panel
+  // przesyłki e-Doręczeń: identyfikator wiadomości i potwierdzenia UPO.
+  const detail =
+    register.detail === 'edr-wysylka'
+      ? (record: ProcessInstanceRecordRead) => <EdrShipmentPanel record={record} />
+      : undefined;
 
   return (
     <>
@@ -26,7 +35,7 @@ const RegisterRecordPage = ({ section: sectionSlug, register: registerSlug }: Se
         {!router.isReady ? (
           <LoadingSpinner message="Wczytywanie..." />
         ) : id ? (
-          <RegisterRecord key={id} section={section} register={register} instanceId={id} />
+          <RegisterRecord key={id} section={section} register={register} instanceId={id} detail={detail} />
         ) : (
           <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
             Brak identyfikatora wpisu w adresie (?id=).

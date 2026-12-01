@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@iconify/react';
-import { tasksApi } from '@/api/tasks';
+import { tasksApi, TaskPriorityBadge, type MyTaskItem } from '@galicea-lab/wf-ui';
 import { extractApiError } from '@/api/client';
 import { LoadingSpinner, EmptyState } from '@/components/common';
-import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge';
-import type { MyTaskItem } from '@/types/tasks';
 import type { TaskQueueWidgetConfig } from '@/types/dashboardConfig';
 
 /**

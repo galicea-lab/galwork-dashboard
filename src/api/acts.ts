@@ -1,8 +1,9 @@
-// start obiegu `dokumenty - wariant bez pełnego obiegu wprowadzenia`,
-// bez zmian API w hubie.
+// Start sprawy w repozytorium aktów (model `dokumenty`) - bez zmian API w hubie.
+// Plik jest opcjonalny (2026-11-28): bez niego powstaje sam wpis aktu, a krok
+// `dokumenty.glowny` czeka na dokument główny (ServiceTaskInputRequired).
 import { extractApiError } from './client';
 import { documentsApi } from './documents';
-import { processInstancesApi } from './processInstances';
+import { processInstancesApi } from '@galicea-lab/wf-ui';
 import type { ActCreateInput, ActCreateResult } from '@/types/acts';
 
 export const ACT_REPOSITORY_MODEL_KEY = 'dokumenty';
@@ -26,19 +27,21 @@ export const actsApi = {
       data: input.form_data,
     });
 
-    let documentId: string;
-    try {
-      const document = await documentsApi.upload(instance.id, {
-        file: input.file,
-        title: input.title,
-        role: 'main',
-      });
-      documentId = document.id;
-    } catch (error) {
-      throw new ActCreationError(
-        `Sprawa ${instance.id} została utworzona, ale wgranie pliku nie powiodło się: ${extractApiError(error)}`,
-        instance.id
-      );
+    let documentId: string | null = null;
+    if (input.file) {
+      try {
+        const document = await documentsApi.upload(instance.id, {
+          file: input.file,
+          title: input.title,
+          role: 'main',
+        });
+        documentId = document.id;
+      } catch (error) {
+        throw new ActCreationError(
+          `Sprawa ${instance.id} została utworzona, ale wgranie pliku nie powiodło się: ${extractApiError(error)}`,
+          instance.id
+        );
+      }
     }
 
     await processInstancesApi.wakeProcessInstance(instance.id).catch(() => undefined);

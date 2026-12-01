@@ -8,7 +8,7 @@
  * przyszłości (także przy ewentualnym przeniesieniu na backend per-user).
  */
 
-import type { ProcessInstanceStatus } from './processInstances';
+import { type ProcessInstanceStatus } from '@galicea-lab/wf-ui';
 import type { CountMetric } from '@/api/metrics';
 
 export type WidgetSize = 'sm' | 'md' | 'lg' | 'full';

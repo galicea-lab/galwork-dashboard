@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import { CommentRead, CommentCreate } from '@/types/comments';
+import { CommentRead, CommentCreate } from '@galicea-lab/wf-ui';
 
 export const commentsApi = {
   /**

@@ -2,26 +2,13 @@ import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
-import {
-  fetchProcessModels,
-  createProcessModel,
-  updateProcessModel,
-  setFilterActiveOnly,
-} from '@/store/processModels';
-import { startProcessInstance } from '@/store/processInstances';
+import { fetchProcessModels, createProcessModel, updateProcessModel, setFilterActiveOnly, startProcessInstance, ProcessModelRead, ProcessModelCreate, ProcessModelUpdate, ProcessModelVersionCreate, createProcessModelVersion } from '@galicea-lab/wf-ui';
 import {
   ProcessModelList,
   ProcessModelFormModal,
   ProcessModelVersionModal,
   StartProcessInstanceModal,
 } from '@/components';
-import {
-  ProcessModelRead,
-  ProcessModelCreate,
-  ProcessModelUpdate,
-  ProcessModelVersionCreate,
-} from '@/types/processModels';
-import { createProcessModelVersion } from '@/store/processModels';
 
 export default function ProcessModelsPage() {
   const dispatch = useAppDispatch();

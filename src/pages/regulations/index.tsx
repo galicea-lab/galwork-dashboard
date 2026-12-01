@@ -15,14 +15,8 @@ import { REGULATIONS_INTRO, REGULATIONS_TILES } from '@/configs/regulations';
 import { TileCard } from '@/components/tiles/TileCard';
 import SectionLayout from '@/layouts/SectionLayout';
 import { Badge, BadgeVariant, LoadingSpinner } from '@/components/common';
-import { ProcessInstanceStatusBadge } from '@/components/process-instances/ProcessInstanceStatusBadge';
-import { rolloutsApi } from '@/api/rollouts';
-import { processModelsApi } from '@/api/processModels';
-import { processInstancesApi } from '@/api/processInstances';
+import { ProcessInstanceStatusBadge, rolloutsApi, processModelsApi, processInstancesApi, type ProcessRolloutRead, type UsageMode, USAGE_MODE_LABELS, type ProcessInstanceRead } from '@galicea-lab/wf-ui';
 import { extractApiError } from '@/api/client';
-import type { ProcessRolloutRead, UsageMode } from '@/types/rollouts';
-import { USAGE_MODE_LABELS } from '@/types/rollouts';
-import type { ProcessInstanceRead } from '@/types/processInstances';
 
 const LATEST_ROLLOUTS_LIMIT = 5;
 const LATEST_INSTANCES_LIMIT = 5;

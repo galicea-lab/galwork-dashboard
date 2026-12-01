@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { Icon } from '@iconify/react';
 import { EventItem, EventsFilterParams } from '@/types/events';
-import { Badge } from '@/components/common/Badge';
-import { EmptyState } from '@/components/common/EmptyState';
-import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { Badge, EmptyState, LoadingSpinner } from '@galicea-lab/wf-ui';
 
 interface EventListProps {
   events: EventItem[];

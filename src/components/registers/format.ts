@@ -4,6 +4,43 @@ import type { MetadataField } from '@/types/sections';
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Adres sprawy w dashboardzie wyprowadzony z adresu huba. */
+const INSTANCE_PATH_RE = /\/process-instances\/([0-9a-f-]{36})/i;
+
+export interface CellLink {
+  href: string;
+  label: string;
+  /** `false` - link zewnętrzny (nowa karta), `true`/brak - trasa dashboardu. */
+  internal: boolean;
+}
+
+/**
+ * Kolumna-dowiązanie (np. „Projekt wdrożenia”): pełny adres URL zostaje
+ * linkiem zewnętrznym, sam identyfikator sprawy prowadzi do karty sprawy
+ * w dashboardzie. Wartość, której nie da się rozpoznać, zwraca `null` -
+ * komórka pokazuje wtedy zwykły tekst.
+ */
+export function linkTarget(value: unknown): CellLink | null {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  if (!text) return null;
+
+  const instance = INSTANCE_PATH_RE.exec(text);
+  if (instance) {
+    const id = instance[1];
+    return { href: `/process-instances/${id}`, label: `sprawa ${id.slice(0, 8)}`, internal: true };
+  }
+  if (UUID_RE.test(text)) {
+    return { href: `/process-instances/${text}`, label: `sprawa ${text.slice(0, 8)}`, internal: true };
+  }
+  if (/^https?:\/\//i.test(text)) {
+    return { href: text, label: text, internal: false };
+  }
+  return null;
+}
+
 export function formatValue(value: unknown, field?: MetadataField): string {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'boolean') return value ? 'Tak' : 'Nie';
@@ -13,6 +50,9 @@ export function formatValue(value: unknown, field?: MetadataField): string {
     return label !== undefined ? String(label) : JSON.stringify(value);
   }
   const text = String(value);
+  // 2026-11-28: etykieta wartości z `oneOf` schematu (np. status aktu „1” ->
+  // „Obowiązujący”); brak etykiety = wartość zapisana w metadanych.
+  if (field?.labels && text in field.labels) return field.labels[text];
   if (field?.format === 'date') {
     const match = DATE_RE.exec(text.slice(0, 10));
     if (match) return `${match[3]}.${match[2]}.${match[1]}`;
@@ -45,8 +85,11 @@ export function downloadText(content: string, fileName: string, mime = 'text/csv
   URL.revokeObjectURL(url);
 }
 
-/** Wartości filtra pola: enum ze schematu albo Tak/Nie dla pól logicznych. */
+/** Wartości filtra pola: etykiety z `oneOf`, enum ze schematu albo Tak/Nie. */
 export function filterOptions(field: MetadataField): { value: string; label: string }[] | null {
+  if (field.labels && Object.keys(field.labels).length > 0) {
+    return Object.entries(field.labels).map(([value, label]) => ({ value, label }));
+  }
   if (Array.isArray(field.enum) && field.enum.length > 0) {
     return field.enum.map((item) => ({ value: String(item), label: String(item) }));
   }

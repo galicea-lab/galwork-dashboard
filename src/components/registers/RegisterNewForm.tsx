@@ -9,12 +9,10 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Icon } from '@iconify/react';
 import { extractApiError } from '@/api/client';
-import { formsApi } from '@/api/forms';
-import { processInstancesApi } from '@/api/processInstances';
+import { formsApi, processInstancesApi, hasFormSchema, type ProcessFormRead } from '@galicea-lab/wf-ui';
 import { LoadingSpinner } from '@/components/common';
 import { SchemaForm } from '@/components/forms';
 import { recordPath, registerPath } from '@/configs/sections';
-import { hasFormSchema, type ProcessFormRead } from '@/types/forms';
 import type { RegisterConfig, SectionConfig } from '@/types/sections';
 
 interface RegisterNewFormProps {

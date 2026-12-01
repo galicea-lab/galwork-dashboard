@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@iconify/react';
-import { processInstancesApi } from '@/api/processInstances';
+import { processInstancesApi, ProcessInstanceStatusBadge, type ProcessInstanceRead } from '@galicea-lab/wf-ui';
 import { extractApiError } from '@/api/client';
 import { LoadingSpinner, EmptyState } from '@/components/common';
-import { ProcessInstanceStatusBadge } from '@/components/process-instances/ProcessInstanceStatusBadge';
-import type { ProcessInstanceRead } from '@/types/processInstances';
 import type { ProcessListWidgetConfig } from '@/types/dashboardConfig';
 
 function getByPath(summary: Record<string, unknown>, path: string): string {

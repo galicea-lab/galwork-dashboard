@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { commentsApi } from '@/api/comments';
 import { extractApiError } from '@/api/client';
-import { CommentRead, CommentCreate } from '@/types/comments';
+import { CommentRead, CommentCreate } from '@galicea-lab/wf-ui';
 
 export interface CommentsState {
   byInstanceId: Record<string, CommentRead[]>;

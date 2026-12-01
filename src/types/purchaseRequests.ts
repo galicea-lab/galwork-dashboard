@@ -9,7 +9,7 @@
  * jest liczona po stronie serwisu, nie w formularzu startowym BPMN.
  */
 
-import { ProcessInstanceRead } from './processInstances';
+import { ProcessInstanceRead } from '@galicea-lab/wf-ui';
 
 export type PurchaseExpenseType = 'operating' | 'investment';
 export type PurchaseKind = 'service' | 'stock';

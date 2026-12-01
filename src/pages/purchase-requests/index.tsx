@@ -5,7 +5,7 @@ import { Icon } from '@iconify/react';
 import { purchaseRequestsApi } from '@/api/purchaseRequests';
 import { extractApiError } from '@/api/client';
 import { Badge, EmptyState, LoadingSpinner, Pagination } from '@/components/common';
-import { ProcessInstanceStatusBadge } from '@/components/process-instances';
+import { ProcessInstanceStatusBadge } from '@galicea-lab/wf-ui';
 import { PurchaseRequestRead, contactLabel } from '@/types/purchaseRequests';
 
 function formatAmount(item: PurchaseRequestRead): string {

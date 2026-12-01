@@ -9,13 +9,12 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { Icon } from '@iconify/react';
 import { extractApiError } from '@/api/client';
-import { tasksApi } from '@/api/tasks';
+import { tasksApi, type MyTaskItem } from '@galicea-lab/wf-ui';
 import { LoadingSpinner } from '@/components/common';
 import { formatDateTime } from '@/components/registers/format';
 import { sectionPaths, sectionProps, type SectionPageProps } from '@/components/registers/staticPaths';
 import { findSection, sectionModelKeys } from '@/configs/sections';
 import { sectionLayout } from '@/layouts/RegisterSectionLayout';
-import type { MyTaskItem } from '@/types/tasks';
 
 const FETCH_LIMIT = 200;
 

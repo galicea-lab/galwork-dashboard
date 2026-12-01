@@ -2,12 +2,9 @@
 // startowej. Kafelek (src/configs/home.ts, src/configs/regulations.ts) podaje
 // klucz `metric`, a ten moduł tłumaczy go na konkretne zapytanie do API
 // galwork-hub - dzięki temu konfiguracja wdrożenia nie zna szczegółów HTTP.
-import { tasksApi } from './tasks';
-import { processInstancesApi } from './processInstances';
+import { tasksApi, processInstancesApi, rolloutsApi, type ProcessInstanceStatus } from '@galicea-lab/wf-ui';
 import { notificationsApi } from './notifications';
-import { legalActsApi } from './legalActs';
-import { rolloutsApi } from './rollouts';
-import type { ProcessInstanceStatus } from '@/types/processInstances';
+import { ACT_REPOSITORY_MODEL_KEY } from './acts';
 
 /**
  * Dostępne liczniki:
@@ -15,7 +12,7 @@ import type { ProcessInstanceStatus } from '@/types/processInstances';
  *  - `overdue-task-count`  - Twoje zadania po terminie,
  *  - `process-count`       - instancje procesów (`status` wybiera stan),
  *  - `notification-count`  - nieprzeczytane powiadomienia,
- *  - `act-count`           - akty w repozytorium regulacji,
+ *  - `act-count`           - akty w repozytorium regulacji (sprawy modelu `dokumenty`),
  *  - `active-rollout-count`- wdrożenia obiegów obowiązujące dziś.
  */
 export type CountMetric =
@@ -33,9 +30,6 @@ export interface CountQuery {
   /** Tylko dla `process-count`. */
   status?: ProcessInstanceStatus | null;
 }
-
-/** Maksymalna strona listy aktów (`GET /acts?limit=`). */
-const ACT_LIST_LIMIT = 500;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -68,9 +62,14 @@ export async function computeCount(query: CountQuery): Promise<number> {
       return list.filter((n) => !n.read_at).length;
     }
     case 'act-count': {
-      // Endpoint nie zwraca liczby wszystkich aktów - liczymy maksymalną stronę.
-      const acts = await legalActsApi.listActs({ limit: ACT_LIST_LIMIT });
-      return acts.length;
+      // 2026-11-28: licznik = sprawy modelu `dokumenty`, tak jak lista
+      // /regulations/acts. `GET /acts` liczy tylko akty z dokumentem głównym,
+      // więc akt bez PDF nie byłby widoczny w liczniku.
+      const page = await processInstancesApi.listProcessInstances({
+        process_model_key: ACT_REPOSITORY_MODEL_KEY,
+        limit: 1,
+      });
+      return page.total;
     }
     case 'active-rollout-count': {
       const rollouts = await rolloutsApi.listAll({ active_on: today() });

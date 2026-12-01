@@ -1,26 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import { useAppDispatch, useAppSelector } from '@/store';
-import {
-  fetchProcessInstances,
-  setFilters,
-  setPagination,
-  startProcessInstance,
-  cancelProcessInstance,
-  suspendProcessInstance,
-  resumeProcessInstance,
-} from '@/store/processInstances';
-import { fetchProcessModels } from '@/store/processModels';
+import { fetchProcessInstances, setFilters, setPagination, startProcessInstance, cancelProcessInstance, suspendProcessInstance, resumeProcessInstance, fetchProcessModels, ProcessInstanceRead, ProcessInstanceAction } from '@galicea-lab/wf-ui';
 import {
   ProcessInstanceList,
   StartProcessInstanceModal,
   ProcessInstanceActionModal,
   InstanceActionType,
 } from '@/components';
-import {
-  ProcessInstanceRead,
-  ProcessInstanceAction,
-} from '@/types/processInstances';
 
 export default function ProcessInstancesPage() {
   const dispatch = useAppDispatch();

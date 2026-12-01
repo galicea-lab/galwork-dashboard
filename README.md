@@ -3,9 +3,9 @@ Aplikacja: Galwork-Dashboard
 
 Zastosowanie: frontend - procesy i zadania użytkowników Galwork
 
-Wersja beta v0.1.4
+Wersja beta v0.1.6
 
-Wymaga galwork-hub (BFF) w wersji min. v0.1.4
+Wymaga galwork-hub (BFF) w wersji min. v0.1.6
 
 Dokumentacja: https://galwork.net
 
@@ -31,10 +31,12 @@ serwowany przez nginx, który ten sam kontener używa też jako proxy do
 | `/home` | pulpit główny („Modele i zadania”): widgety z zadaniami i sprawami | tak |
 | `/tasks`, `/process-instances`, `/process-models`, `/purchase-requests`, `/events`, `/notifications`, `/calendar` | podstrony dashboardu | tak |
 | `/regulations` | sekcja „Regulacje i wdrożenia” — pulpit sekcji | tak (własne menu) |
-| `/regulations/acts` | akty prawne — wyszukiwarka + status prawny aktu | tak (własne menu) |
+| `/regulations/acts`, `/regulations/acts/nowy`, `/regulations/acts/karta?id=…` | akty prawne — rejestr (lista, wyszukiwanie, eksport CSV), ekran nowego aktu, karta aktu z dokumentami | tak (własne menu) |
 | `/regulations/rollouts` | rejestr wdrożeń obiegów w jednostkach | tak (własne menu) |
 | `/zakupy`, `/zakupy/faktury`, `/zakupy/zestawienia/*`, `/zakupy/zadania` | sekcja „Zakupy i umowy” (ZAK.1) — obieg faktur z ERPNext | tak (menu sekcji) |
 | `/it`, `/it/systemy`, `/it/domeny`, `/it/zestawienia/*`, `/it/zadania` | sekcja „Informatyka” (IT.1) — strony z konfiguracji `src/configs/sections` (zob. 5a) | tak (menu sekcji) |
+| `/projekty`, `/projekty/projekty`, `/projekty/projekty/nowy`, `/projekty/projekty/karta?id=…`, `/projekty/zestawienia/*`, `/projekty/zadania` | sekcja „Projekty” (PRJ.1) — rejestr spraw modelu `projekt` (karta projektu, plan działań i zakupów) | tak (menu sekcji) |
+| `/kancelaria`, `/kancelaria/nowa`, `/kancelaria/wysylki`, `/kancelaria/wysylki/karta?id=…`, `/kancelaria/zestawienia/*`, `/kancelaria/zadania` | sekcja „Kancelaria” (KANC.1) — wysyłki e-Doręczeń: rejestr spraw modelu `edr-wysylka`, ekran „Nowa przesyłka” (Paperless-ngx + baza adresów), karta z panelem e-Doręczeń | tak (menu sekcji) |
 | `/login` | logowanie przez Keycloak (PKCE) — bez menu bocznego | **nie** |
 
 Menu boczne pojawia się dopiero na podstronach (`src/layouts/SidebarLayout.tsx`).
@@ -126,9 +128,13 @@ W realmie podanym w `CONFIG.keycloak` utwórz klienta o `Client ID` =
    Keycloaka i po powrocie wraca na zapamiętaną stronę (domyślnie `/`).
 3. Token access jest przepisywany do klienta API (`useSyncAuthToken`) i doklejany
    jako `Authorization: Bearer ...` do każdego żądania `/v1/wf/...`.
-4. Odświeżanie tokenu odbywa się automatycznie (refresh token trzymany w
-   `localStorage` biblioteki); „Wyloguj” czyści tokeny w przeglądarce i wraca
-   do widoku dla niezalogowanych (bez kończenia sesji SSO w Keycloaku).
+4. Odświeżanie tokenu odbywa się automatycznie (tokeny w `sessionStorage`
+   biblioteki `nextjs-keycloak-auth`: harmonogram na `exp - 90 s` i ponowienie
+   po powrocie do karty), a gdy mimo to odpowiedź API jest 401, klient
+   (`src/api/client.ts`) odświeża token przez `useAuth().refreshToken()`
+   i ponawia żądanie raz — dopiero potem kończy sesję. „Wyloguj” czyści tokeny
+   w przeglądarce i wraca do widoku dla niezalogowanych (bez kończenia sesji
+   SSO w Keycloaku).
 
 ## 4. Strona startowa (`/`) — `src/configs/home.ts`
 
@@ -224,38 +230,70 @@ Sekcja ma **własne menu boczne** (`REGULATIONS_NAVIGATION`) i własne kafelki
 (`REGULATIONS_TILES`) w `src/configs/regulations.ts` — analogicznie do strony
 startowej (te same pola `count`/`overdue`/`href`). Zawiera:
 
-* **Akty prawne** (`/regulations/acts`) — wyszukiwarka `GET /acts?q=`, status
-  prawny aktu na wybrany dzień (`GET /acts/{id}?on=`) w oknie modalnym,
-  podgląd/pobranie redakcji przez `GET /acts/{id}/content` oraz dodawanie aktu
-  (S2.2.A) z modalu albo pełnej strony `/regulations/acts/new`: start obiegu
-  `dokumenty`, wgranie PDF z rolą `main` i przejście do sprawy,
+* **Akty prawne** (`/regulations/acts`) — rejestr spraw modelu `dokumenty`
+  prowadzony tymi samymi komponentami co rejestry sekcji (`/it/systemy`):
+  kolumny z `metadata_extraction_paths`, wyszukiwanie, filtry, sortowanie i
+  eksport CSV. Karta aktu (`/regulations/acts/karta?id=…`) pokazuje dane sprawy
+  (formularz kroku „Repozytorium dokumentów”, tylko do odczytu), dokumenty z
+  historią wersji i statusem prawnym (`GET /acts/{id}?on=`, redakcje i akty
+  zmieniające/uchylające) oraz dowiązanie do projektu wdrożenia. Nowy akt
+  powstaje na ekranie `/regulations/acts/nowy`; dawny adres
+  `/regulations/acts/new` przekierowuje na niego. Konfiguracja rejestru
+  (`ACTS_REGISTER`, `REGULATIONS_SECTION`) jest w `src/configs/regulations.ts`
+  i celowo **nie** trafia do `SECTIONS`, bo strony zostały pod `/regulations`.
 * **Wdrożenia obiegów** (`/regulations/rollouts`) — rejestr `GET
   /process-rollouts` (tryb testowy/pomocniczy/produkcyjny, jednostki, okres,
   akt, z którego powstało wdrożenie),
 * skróty do modeli obiegów, instancji z dokumentami i dyskusjami oraz zadań.
 
 „Dodaj akt” zapisuje dane przez istniejące API generyczne: `POST
-/process-instances` dla modelu `dokumenty`, upload pliku z rolą `main` oraz
-`POST /process-instances/{id}/wake`. Pozostałe widoki sekcji pozostają tylko do
-odczytu; wdrożenia powstają z aktu w obiegach BPMN, a dokumenty/dyskusje należą
-do sprawy instancji. Przycisk jest widoczny na podstawie
-`GET /v1/wf/me/permissions` (`can_create_act`), więc nie zależy wyłącznie od roli
-`galwork-admin`. Galwork-hub egzekwuje ten sam warunek, zwracając 403 przy
-starcie obiegu `dokumenty`.
+/process-instances` dla modelu `dokumenty`, upload pliku z rolą `main` (jeśli
+plik wybrano) oraz `POST /process-instances/{id}/wake`. Pozostałe widoki sekcji
+pozostają tylko do odczytu; wdrożenia powstają z aktu w obiegach BPMN, a
+dokumenty/dyskusje należą do sprawy instancji. Przycisk jest widoczny na
+podstawie `GET /v1/wf/me/permissions` (`can_create_act`), więc nie zależy
+wyłącznie od roli `galwork-admin`. Galwork-hub egzekwuje ten sam warunek,
+zwracając 403 przy starcie obiegu `dokumenty`.
+
+Plik PDF **nie jest wymagany**. Bez niego rejestruje się sam akt (metadane,
+status, dowiązanie do projektu), a sprawa czeka w kroku systemowym
+`dokumenty.glowny` na dokument główny (`ServiceTaskInputRequired`); treść
+dogrywa się później w karcie aktu. Dokument jest jednak tożsamością aktu w
+hubie: `GET /acts`, relacje „zmienia/uchyla”, status prawny na dzień i
+wdrożenia obiegów wskazują `document_id`, więc akt bez PDF nie występuje w tych
+zestawieniach.
 
 Data „Obowiązuje od” jest wymagana w formularzu startowym modelu `dokumenty`
 (`x-required-in-steps: ["Start"]` w `dokumenty-uz-schema.json`). Hub odrzuca start
 bez niej (422) zanim powstanie sprawa, więc dashboard nie ma osobnej walidacji
 ani panelu naprawy danych.
 
+Rejestr czyta sprawy, więc jego zasięg wyznacza widoczność instancji: model
+`dokumenty` ma `galwork.visibility: "all"` (proces_model.json), czyli każdy
+pracownik widzi listę i kartę aktu. Dokumenty, treść redakcji i wydruki nadal
+wymagają uczestnictwa w sprawie, ale sam **wpis** aktu z „Ograniczeniami
+dostępu” jest widoczny na liście (numer, tytuł, status). `GET /acts` ukrywa
+takie akty w całości — różnica jest świadomą ceną prowadzenia rejestru jako
+listy spraw; docelowo wykluczenie aktów zastrzeżonych należy dodać w hubie
+(`instance_access.visible_clause`).
+
 <!-- 2026-11-21: rezygnacja z pieczęci i podgląd redakcji w statusie aktu. -->
 Formularz startowy ma pole „Czy opieczętować elektronicznie?” (domyślnie
 zaznaczone). Odznaczenie pomija krok `pieczec.dokument` tylko dla tej sprawy;
-zaznaczenie nadal wymaga skonfigurowanego podpisu elektronicznego. W modalu
-statusu aktu przyciski „Otwórz PDF”/„Pobierz PDF” używają
+zaznaczenie nadal wymaga skonfigurowanego podpisu elektronicznego. Status
+prawny aktu (komponent `ActStatus`, w karcie aktu w sekcji dokumentów) ma
+przyciski „Otwórz PDF”/„Pobierz PDF” korzystające z
 `GET /acts/{document_id}/content`: bez `version_no` hub wybiera redakcję
 obowiązującą w dniu `on`, a przyciski w tabeli redakcji pobierają wskazaną
 wersję z historii.
+
+<!-- 2026-11-28: akt dowiązany do projektu wdrożenia (na razie linkiem) -->
+Pole „Projekt wdrożenia” (`dokumenty-uz-schema.json`, kolumna `projekt` w
+`metadata_extraction_paths`) trzyma adres albo identyfikator sprawy projektu
+(`galwork-models/projekty/projekt`). Lista i karta aktu pokazują z niego link
+(`linkTarget` w `src/components/registers/format.ts`: adres URL, adres sprawy
+huba albo sam UUID -> `/process-instances/{id}`). Wpis jest ręczny; docelowo
+wdrożenie aktu uruchomi obieg projektu jako podproces (`callActivity`).
 
 <!-- 2026-11-22: sekcje z konfiguracji (scenariusz wdrożeniowy = sekcja, faza = przyrost) -->
 ## 5a. Sekcje rejestrów (`/<sekcja>`) — `src/configs/sections/`
@@ -271,7 +309,7 @@ fazami (`IT.1`, `IT.2`…). Strony są wspólne dla wszystkich sekcji
 | `/<sekcja>` | pulpit: opis, kafelki rejestrów i słowników z licznikami, zestawienia | `GET /process-instances?process_model_key=&status=` |
 | `/<sekcja>/<rejestr>` | lista: kolumny z `metadata_extraction_paths` modelu, wyszukiwanie, filtry z enum i pól tak/nie, sortowanie, eksport CSV | `GET /process-models/{key}/metadata-fields`, `GET /process-instances?q=&m.<klucz>=&sort=` |
 | `/<sekcja>/<rejestr>/nowy` | formularz startowy modelu, po zapisie karta | `GET /process-models/{key}/start-form`, `POST /process-instances` |
-| `/<sekcja>/<rejestr>/karta?id=` | karta: dane według formularza kroku `galwork.record_step` tylko do odczytu; „Edytuj” (zadanie `galwork.edit_step`), „Przebieg sprawy”, wydruki | `GET /process-instances/{id}/record` |
+| `/<sekcja>/<rejestr>/karta?id=` | karta: dane według formularza kroku `galwork.record_step` tylko do odczytu; sekcja „Twoje zadanie w tej sprawie” (formularz bieżącego kroku z wyborem ścieżki, jak w `/tasks`), „Przebieg sprawy”, wydruki | `GET /process-instances/{id}/record`, `GET /tasks/my?process_instance_id=` |
 | `/<sekcja>/zestawienia/<id>` | lista z ustalonym filtrem, sortowaniem i kolumnami | jak lista |
 | `/<sekcja>/zadania` | moje zadania w modelach sekcji | `GET /tasks/my` |
 
@@ -282,7 +320,21 @@ konfiguracji i przebudowy — bez nowych stron. Nazwy pól, kolumny, karta i
 uprawnienia pochodzą z modelu w `galwork-models`; listy i karty pokazują tylko
 sprawy widoczne dla użytkownika (filtr dostępu huba).
 
-Wdrożone sekcje: `it` (faza IT.1 — rejestr `rejestr-systemow`, słownik `domeny`), `zakupy` (faza ZAK.1 — rejestr `faktura-zakupu`; sprawy zakłada hub na informację o fakturze z ERPNext, więc bez przycisku dodawania).
+Pola `RegisterConfig` (`src/types/sections.ts`), które warto znać:
+
+| Pole | Znaczenie |
+|---|---|
+| `model`, `titleField`, `columns`, `defaultStatus` | co jest wpisem, z którego pola powstaje tytuł sprawy, kolumny listy (klucze `metadata_extraction_paths`), filtr statusu (`null` = wszystkie) |
+| `linkFields` | kolumny pokazywane jako link (URL otwiera się w nowej karcie, sam UUID prowadzi do `/process-instances/{id}`) |
+| `newHref` | własny ekran tworzenia wpisu zamiast generycznego `/nowy` (np. `/kancelaria/nowa`) |
+| `detail` | dodatkowa sekcja karty wybierana po kluczu (np. `'edr-wysylka'` — panel e-Doręczeń: identyfikator wiadomości, dociąganie potwierdzeń UPO) |
+| `canCreate: false` | rejestr tylko do odczytu (sprawy zakłada hub, nie użytkownik) |
+
+Wdrożone sekcje: `it` (faza IT.1 — rejestr `rejestr-systemow`, słownik `domeny`),
+`zakupy` (faza ZAK.1 — rejestr `faktura-zakupu`; sprawy zakłada hub na informację
+o fakturze z ERPNext, więc bez przycisku dodawania), `projekty` (PRJ.1 — rejestr
+`projekt`) oraz `kancelaria` (KANC.1 — rejestr `edr-wysylka` z własnym ekranem
+„Nowa przesyłka” i panelem e-Doręczeń na karcie).
 
 ## 6. Menu boczne — `src/configs/navigation.ts`
 
